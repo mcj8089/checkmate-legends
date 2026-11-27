@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<title>Checkmate Legends | pipygames.com</title>
+<meta name="description" content="Checkmate Legends is a landscape HTML5 chess puzzle campaign: 15 hand-checked mate-in-N positions, one clear idea per level, playable on phone and desktop." />
+<meta name="theme-color" content="#d9a441" />
+<link rel="icon" href="data:," />
+
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="pipygames.com" />
+<meta property="og:title" content="Checkmate Legends - Chess Mate Puzzles" />
+<meta property="og:description" content="Fifteen mate-in-N positions, each teaching one idea: forks, pins, castling, en passant. Free browser chess game." />
+<meta property="og:url" content="https://pipygames.com/games/checkmate-legends/" />
+<meta property="og:image" content="https://pipygames.com/games/checkmate-legends/poster.jpg" />
+<meta property="og:image:type" content="image/jpeg" />
+<meta property="og:image:width" content="800" />
+<meta property="og:image:height" content="450" />
+<meta property="og:locale" content="en_US" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Checkmate Legends - Chess Mate Puzzles" />
+<meta name="twitter:description" content="Fifteen mate-in-N positions, each teaching one idea: forks, pins, castling, en passant. Free browser chess game." />
+<meta name="twitter:image" content="https://pipygames.com/games/checkmate-legends/poster.jpg" />
+
+<link rel="stylesheet" href="styles.css" />
+
+<!-- 广告 SDK：唯一合法形态是这条线上外链（必须排在 ES Module 入口之前）。
+     defer 让它不挡解析，也不会因外网慢而白屏；加载失败时 src/core/ads.js 自动降级为「不发奖」。 -->
+<script src="https://pipygames.com/sdk/pipysdk.min.js" data-app-id="checkmate-legends" defer></script>
+
+<script type="importmap">
+{
+  "imports": {
+    "config/": "./config/",
+    "core/": "./src/core/",
+    "art/": "./src/art/",
+    "game/": "./src/game/",
+    "ui/": "./src/ui/"
+  }
+}
+</script>
+</head>
+<body>
+<!-- 留白兜底：非 16:9 屏幕（4:3 平板 / 21:9 带鱼屏）stage 两侧会有空隙，用桌案暖光填充而不是黑边 -->
+<div id="backdrop" class="backdrop" aria-hidden="true"></div>
+<!-- 渲染层：铺满整个视口，背景出血到屏幕边缘，棋盘与侧栏在内部按 1280×720 逻辑坐标摆放 -->
+<div id="game-root" class="game-root"></div>
+
+<!-- 交互层：逻辑坐标 1280×720，整体等比缩放（HUD / 覆盖层 / 引导都在这层） -->
+<div id="stage" class="stage">
+  <div class="ui-root">
+
+    <!-- ===== HUD：只占右栏顶部（逻辑 x 712..1252），不与 canvas 侧栏重叠 ===== -->
+    <div class="hud" id="hud" hidden>
+      <div class="hud__chips">
+        <div class="chip"><span class="chip__label" data-i18n="hud.level">Puzzle</span><span class="chip__value" id="hud-level">1</span></div>
+        <div class="chip"><span class="chip__label" data-i18n="hud.score">Score</span><span class="chip__value" id="hud-score" aria-live="polite">0</span></div>
+        <div class="chip chip--coins"><span class="chip__label" data-i18n="hud.coins">Coins</span><span class="chip__value" id="hud-coins" aria-live="polite">0</span></div>
+        <div class="hud__tools">
+          <button class="btn btn--icon" id="btn-assist" type="button" data-state="ready" aria-label="Hint">
+            <span class="btn__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 21.5h4"/><path d="M12 2.5a6.5 6.5 0 0 0-3.9 11.7c.6.5.9 1.2.9 1.8h6c0-.6.3-1.3.9-1.8A6.5 6.5 0 0 0 12 2.5Z"/></svg></span>
+            <span class="assist__badge" id="assist-badge">3</span>
+          </button>
+          <button class="btn btn--icon" id="btn-sound" type="button" aria-label="Sound">
+            <span class="btn__icon ico-on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M19 6a8 8 0 0 1 0 12"/></svg></span>
+            <span class="btn__icon ico-off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m17 9 4 6"/><path d="m21 9-4 6"/></svg></span>
+          </button>
+          <button class="btn btn--icon" id="btn-pause" type="button" aria-label="Pause">
+            <span class="btn__icon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="5" width="4" height="14" rx="1.6"/><rect x="14" y="5" width="4" height="14" rx="1.6"/></svg></span>
+          </button>
+        </div>
+      </div>
+      <div class="bar" id="hud-bar">
+        <em class="bar__fill" id="hud-bar-fill"></em>
+        <span class="bar__goal"><span class="bar__goal-label" data-i18n="hud.goal">Goal</span><span class="bar__goal-value" id="hud-goal" aria-live="polite">0/1</span></span>
+      </div>
+    </div>
+
+    <!-- ===== 关卡横幅（顶部滑入，不弹框） ===== -->
+    <div class="banner" id="banner" aria-live="polite"></div>
+
+    <!-- ===== 新手引导：游戏内手势提示（三段自动推进并退出） ===== -->
+    <div class="hint" id="hint">
+      <span class="hint__hand">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11V6a2 2 0 1 1 4 0v5"/><path d="M13 11V5a2 2 0 1 1 4 0v6"/><path d="M17 11V7a2 2 0 1 1 4 0v8a6 6 0 0 1-6 6h-2a6 6 0 0 1-6-6v-3a2 2 0 1 1 4 0"/></svg>
+      </span>
+      <span class="hint__text" id="hint-text">Tap a white piece</span>
+    </div>
+
+    <div class="toast" id="toast" aria-live="polite"></div>
+
+    <!-- ===== 主菜单：焦点 = 战役主按钮 ===== -->
+    <div class="overlay is-open" id="ov-menu">
+      <div class="panel panel--menu">
+        <div class="crest" aria-hidden="true"><svg viewBox="0 0 48 40" fill="currentColor"><path d="M6 34h36v4H6zM8 30l3-16 6 7 7-13 7 13 6-7 3 16z"/></svg></div>
+        <h1 class="panel__title" id="menu-title">Checkmate Legends</h1>
+        <p class="panel__desc" data-i18n="menu.tagline">Find the mate, own the board</p>
+        <div class="panel__stats">
+          <div class="stat"><span class="stat__label" data-i18n="hud.best">Best</span><span class="stat__value" id="menu-best">0</span></div>
+          <div class="stat"><span class="stat__label" data-i18n="hud.coins">Coins</span><span class="stat__value" id="menu-coins">0</span></div>
+          <div class="stat"><span class="stat__label" data-i18n="hud.level">Puzzle</span><span class="stat__value" id="menu-progress">1</span></div>
+        </div>
+        <div class="btn-col">
+          <button class="btn btn--hero" id="btn-play" type="button" data-i18n="menu.play">Campaign</button>
+          <div class="btn-row">
+            <button class="btn btn--ghost" id="btn-free" type="button" data-i18n="menu.free">Free play</button>
+            <button class="btn btn--ghost" id="btn-shop" type="button" data-i18n="menu.shop">Workshop</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== 暂停 ===== -->
+    <div class="overlay" id="ov-pause">
+      <div class="panel">
+        <h2 class="panel__title" data-i18n="pause.title">Paused</h2>
+        <div class="btn-row">
+          <button class="btn" id="btn-resume" type="button" data-i18n="btn.resume">Resume</button>
+          <button class="btn btn--ghost" id="btn-quit" type="button" data-i18n="btn.home">Home</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== 失败 / 结算：revive 独占，翻倍只在没有 revive 时出现 ===== -->
+    <div class="overlay" id="ov-over">
+      <div class="panel">
+        <h2 class="panel__title" id="over-title" data-i18n="over.title">Out of chances</h2>
+        <p class="panel__desc" data-i18n="over.reviveHint">One short break and the position is yours again</p>
+        <div class="panel__stats">
+          <div class="stat"><span class="stat__label" data-i18n="hud.score">Score</span><span class="stat__value" id="over-score">0</span></div>
+          <div class="stat"><span class="stat__label" data-i18n="hud.best">Best</span><span class="stat__value" id="over-best">0</span></div>
+          <div class="stat"><span class="stat__label" data-i18n="hud.coins">Coins</span><span class="stat__value" id="over-coins">0</span></div>
+        </div>
+        <div class="panel__ad">
+          <button class="btn" id="btn-revive" type="button" data-i18n="btn.revive">Keep this run</button>
+          <button class="btn btn--accent" id="btn-double" type="button" data-i18n="btn.double">Double the coins</button>
+        </div>
+        <div class="btn-row btn-row--foot">
+          <button class="btn btn--ghost" id="btn-retry" type="button" data-i18n="btn.retry">Retry</button>
+          <button class="btn btn--ghost" id="btn-home" type="button" data-i18n="btn.home">Home</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== 升变四选一 ===== -->
+    <div class="overlay" id="ov-promo">
+      <div class="panel panel--promo">
+        <h2 class="panel__title" data-i18n="promo.title">Promote</h2>
+        <p class="panel__desc" data-i18n="promo.desc">Your pawn reaches the last rank</p>
+        <div class="promo-grid">
+          <button class="promo" type="button" data-promo="q" aria-label="Queen"><span class="promo__glyph">&#9819;</span><span class="promo__name" data-i18n="promo.q">Queen</span></button>
+          <button class="promo" type="button" data-promo="r" aria-label="Rook"><span class="promo__glyph">&#9820;</span><span class="promo__name" data-i18n="promo.r">Rook</span></button>
+          <button class="promo" type="button" data-promo="b" aria-label="Bishop"><span class="promo__glyph">&#9821;</span><span class="promo__name" data-i18n="promo.b">Bishop</span></button>
+          <button class="promo" type="button" data-promo="n" aria-label="Knight"><span class="promo__glyph">&#9822;</span><span class="promo__name" data-i18n="promo.n">Knight</span></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== 自由对局难度 ===== -->
+    <div class="overlay" id="ov-diff">
+      <div class="panel">
+        <h2 class="panel__title" data-i18n="free.title">Free play</h2>
+        <p class="panel__desc" data-i18n="free.desc">A full board against the engine. No clock, no lives.</p>
+        <div class="btn-col">
+          <button class="btn btn--ghost" type="button" data-depth="1" data-i18n="free.diff1">Casual</button>
+          <button class="btn btn--ghost" type="button" data-depth="2" data-i18n="free.diff2">Club</button>
+          <button class="btn" type="button" data-depth="3" data-i18n="free.diff3">Master</button>
+        </div>
+        <div class="btn-row btn-row--foot">
+          <button class="btn btn--ghost" id="btn-diff-back" type="button" data-i18n="menu.back">Back</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== 工坊（金币消费出口：棋盘皮肤） ===== -->
+    <div class="overlay" id="ov-shop">
+      <div class="panel panel--shop">
+        <h2 class="panel__title" data-i18n="shop.title">Workshop</h2>
+        <p class="panel__desc" data-i18n="shop.desc">Coins from solved puzzles buy new boards</p>
+        <div class="shop-list" id="shop-list"></div>
+        <div class="btn-row btn-row--foot">
+          <button class="btn btn--ghost" id="btn-shop-close" type="button" data-i18n="btn.close">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 开屏：pipygames.com + 棋盘格呼吸 + 真实百分比 ===== -->
+<div id="boot" class="boot" role="status" aria-live="polite">
+  <div class="boot__checker" aria-hidden="true"></div>
+  <div class="boot__card">
+    <div class="boot__crest" aria-hidden="true"><svg viewBox="0 0 48 40" fill="currentColor"><path d="M6 34h36v4H6zM8 30l3-16 6 7 7-13 7 13 6-7 3 16z"/></svg></div>
+    <div class="boot__pct"><b id="boot-pct">0</b><span>%</span></div>
+    <div class="boot__tip" id="boot-tip" data-i18n="boot.tip">Setting the board</div>
+    <div class="boot__bar"><em id="boot-fill"></em></div>
+    <div class="boot__brand">pipygames<span>.com</span></div>
+  </div>
+</div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,741 @@
+/* styles.css — Checkmate Legends · 「玩具王国对弈桌」UI 皮肤
+   世界观：圆润黏土棋子 + 木纹桌案 + 宫廷金；UI 是桌上的瓷牌与木牌，不是网页控件。
+   主题 token 由 src/art/theme.js 注入（--ui-ink / --ui-cream / --ui-primary / --ui-accent）。
+   结构：① token ② 桌案底与舞台 ③ 开屏 ④ HUD ⑤ 按钮/面板 ⑥ 工坊/升变/难度 ⑦ 引导与提示 ⑧ 无障碍
+   规格：单一圆角族（8/16/24）、单一缓动（--ease）、双层材质（基底渐变 + 内高光/内阴影 + 硬底边）、
+        数字等宽、拉丁标签大写宽字距、每屏一个焦点。 */
+
+:root {
+  /* 三档中性 + 三个强调（primary 每屏 ≤3 处） */
+  --ui-ink: #23202e;
+  --ui-n2: #4a4157;
+  --ui-cream: #efe6d8;
+  --ui-paper: #f7efe2;
+  --ui-slate: #e2d4bd;
+  --ui-primary: #d9a441;
+  --ui-primary-d: #9d7220;
+  --ui-accent: #4f8f6b;
+  --ui-accent-d: #2f5b43;
+  --ui-bad: #c65b4e;
+  --ui-bad-d: #8d3a31;
+
+  --ui-line: 2px;
+  --ui-btn-h: 56px;
+  --tap-min: 44px;
+
+  /* 唯一圆角族 */
+  --r-sm: 8px;
+  --r-md: 16px;
+  --r-lg: 24px;
+
+  /* 唯一缓动性格 */
+  --ease: cubic-bezier(.2, .7, .3, 1);
+
+  /* 右栏几何：与 config/game.config.js → play.panelX / panelW 同源 */
+  --col-x: 712px;
+  --col-w: 540px;
+
+  /* 棋盘几何：与 play.boardX / cell×8 同源（toast 落在棋盘下沿之外，不挡落子） */
+  --board-x: 52px;
+  --board-w: 624px;
+
+  /* 由 src/core/viewport.js 写入 */
+  --stage-scale: 1;
+  --stage-ox: 0px;
+  --stage-oy: 0px;
+  /* 每侧被裁掉的量：bleed/contain 恒为 0，cover 才大于 0（同样由 viewport 写入） */
+  --safe-l: 0px;
+  --safe-r: 0px;
+  --safe-t: 0px;
+  --safe-b: 0px;
+}
+
+* { box-sizing: border-box; }
+
+/* hidden 属性必须压过 .hud/.btn 等显式 display（否则「隐藏」的 HUD 会穿透覆盖层） */
+[hidden] { display: none !important; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #171420;
+  color: var(--ui-cream);
+  font-family: "Baloo 2", "Nunito", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  touch-action: none;
+  overscroll-behavior: none;
+}
+
+/* ---------- ② 活桌案：木纹底 + 漂移暖光 + 微尘 + 呼吸暗角 ---------- */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  background: linear-gradient(180deg, #2b2434 0%, #1b1725 58%, #14111c 100%);
+}
+
+.backdrop::before {
+  content: "";
+  position: absolute;
+  inset: -22%;
+  background:
+    radial-gradient(closest-side at 26% 24%, rgba(217, 164, 65, .5), transparent 72%),
+    radial-gradient(closest-side at 78% 74%, rgba(79, 143, 107, .42), transparent 72%);
+  /* 两段 radial-gradient 本身就是软的，再叠 blur(48px) 在软件渲染下能把帧率砍一半：不做二次模糊 */
+  opacity: .5;
+  animation: table-glow 26s linear infinite alternate;
+}
+
+/* 微尘颗粒：repeating-conic 极低位移动，不抢棋盘 */
+.backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: repeating-conic-gradient(rgba(255, 240, 210, .05) 0% .4%, transparent .4% 1.2%);
+  box-shadow: inset 0 0 220px 60px rgba(10, 7, 14, .85);
+  animation: dust-lift 18s linear infinite alternate;
+}
+
+@keyframes table-glow {
+  from { transform: translate3d(-2.5%, -1.5%, 0) scale(1.02); }
+  to { transform: translate3d(2.5%, 1.5%, 0) scale(1.06); }
+}
+
+@keyframes dust-lift {
+  from { opacity: .55; }
+  to { opacity: .85; }
+}
+
+/* 玩法场景里 canvas 已经铺满整屏且不透明，留白层继续做全屏动画纯属白烧合成器 */
+body[data-scene="play"] .backdrop,
+body[data-scene="clear"] .backdrop,
+body[data-scene="over"] .backdrop { display: none; }
+
+/* 渲染层：铺满视口（背景出血由 canvas 自己画到出血矩形） */
+.game-root {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+}
+
+.game-root canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* 设计舞台：逻辑坐标 1280×720，与 canvas 用同一套 translate(ox,oy)·scale，避免半像素错位 */
+.stage {
+  position: fixed;
+  left: var(--stage-ox);
+  top: var(--stage-oy);
+  width: 1280px;
+  height: 720px;
+  transform: scale(var(--stage-scale));
+  transform-origin: top left;
+  overflow: hidden;
+  background: transparent;
+  z-index: 2;
+  /* 舞台本身必须放行：棋盘点击要落到下层 canvas 上，只有 .ui-root 的直接子节点才吃事件 */
+  pointer-events: none;
+}
+
+body[data-fit="contain"] .stage { box-shadow: 0 24px 80px rgba(0, 0, 0, .5); }
+
+.ui-root {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.ui-root > * { pointer-events: auto; }
+
+/* ---------- ③ 开屏：焦点 = 巨型金色百分比，棋盘格呼吸，进度条退到底部亮度 ---------- */
+.boot {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(125% 95% at 50% 28%, #4a4157 0%, #262033 58%, #15121d 100%);
+  transition: opacity .45s var(--ease), visibility .45s var(--ease);
+}
+
+.boot.is-done {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.boot__checker {
+  position: absolute;
+  inset: -12%;
+  background-image: repeating-conic-gradient(rgba(255, 243, 220, .055) 0% 25%, transparent 0% 50%);
+  background-size: 132px 132px;
+  animation: checker-drift 24s linear infinite;
+}
+
+@keyframes checker-drift {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-132px, -132px, 0); }
+}
+
+.boot__card {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 34px 62px 30px;
+  border: var(--ui-line) solid rgba(255, 226, 168, .3);
+  border-radius: var(--r-lg);
+  background: linear-gradient(180deg, rgba(70, 60, 84, .82), rgba(32, 26, 42, .9));
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .14), 0 6px 0 rgba(10, 8, 14, .6), 0 24px 60px rgba(0, 0, 0, .55);
+}
+
+.boot__crest {
+  width: 54px;
+  color: var(--ui-primary);
+  opacity: .85;
+  filter: drop-shadow(0 3px 0 rgba(0, 0, 0, .35));
+}
+
+.boot__crest svg { display: block; width: 100%; }
+
+.boot__pct {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  color: var(--ui-primary);
+  font-variant-numeric: tabular-nums;
+  font-weight: 900;
+  line-height: 1;
+  text-shadow: 0 4px 0 rgba(90, 60, 16, .55), 0 14px 34px rgba(217, 164, 65, .35);
+}
+
+.boot__pct b { font-size: 104px; letter-spacing: -.02em; }
+.boot__pct span { font-size: 30px; opacity: .75; }
+
+.boot__tip {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: rgba(239, 230, 216, .6);
+}
+
+.boot__bar {
+  position: relative;
+  width: 340px;
+  height: 10px;
+  margin-top: 6px;
+  border: var(--ui-line) solid rgba(12, 9, 16, .8);
+  border-radius: var(--r-sm);
+  background: linear-gradient(180deg, #241f2f, #191524);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, .6);
+  overflow: hidden;
+  opacity: .34;
+}
+
+.boot__bar em {
+  display: block;
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(90deg, var(--ui-accent), var(--ui-primary));
+  transition: width .25s linear;
+}
+
+.boot__brand {
+  margin-top: 4px;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: rgba(239, 230, 216, .78);
+}
+
+.boot__brand span { color: var(--ui-primary); }
+
+/* ---------- ④ HUD：贴在右栏顶部，不与 canvas 侧栏（y ≥ 120）抢位 ---------- */
+.hud {
+  position: absolute;
+  /* --safe-l / --safe-r 是 viewport 写进来的「每侧被裁掉的量」（bleed 下为 0），不是右边缘坐标 */
+  left: calc(var(--col-x) + var(--safe-l));
+  top: max(20px, var(--safe-t));
+  width: min(var(--col-w), calc(1280px - var(--col-x) - var(--safe-l) - var(--safe-r)));
+  display: grid;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.hud__chips {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--tap-min);
+  padding: 0 12px;
+  border: var(--ui-line) solid rgba(56, 42, 24, .5);
+  border-radius: var(--r-sm);
+  background: linear-gradient(180deg, var(--ui-paper) 0%, var(--ui-slate) 100%);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .65), inset 0 -2px 0 rgba(90, 64, 32, .18), 0 3px 0 var(--ui-ink);
+  color: var(--ui-ink);
+  font-weight: 800;
+  font-size: 17px;
+  white-space: nowrap;
+}
+
+.chip__label {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  opacity: .5;
+}
+
+.chip__value {
+  font-variant-numeric: tabular-nums;
+  font-weight: 900;
+}
+
+.chip--coins { color: #7a5312; }
+.chip--coins .chip__value::before { content: "◆ "; color: var(--ui-primary); }
+
+.hud__tools {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+  pointer-events: auto;
+}
+
+.bar {
+  position: relative;
+  height: 20px;
+  border: var(--ui-line) solid rgba(12, 9, 16, .75);
+  border-radius: var(--r-sm);
+  background: linear-gradient(180deg, #3a3244, #251f30);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, .55), 0 3px 0 var(--ui-ink);
+  overflow: hidden;
+}
+
+.bar__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0%;
+  background: linear-gradient(180deg, #7cc79b, var(--ui-accent));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45);
+  transition: width .18s linear;
+}
+
+/* 分段刻度：把「一条纯色细条」变成桌案上的量尺 */
+.bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(90deg, rgba(12, 9, 16, .38) 0 2px, transparent 2px 24px);
+  pointer-events: none;
+}
+
+.bar__goal {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #fff6e2;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, .6);
+}
+
+.bar__goal-label { letter-spacing: .14em; text-transform: uppercase; opacity: .7; }
+.bar__goal-value { font-variant-numeric: tabular-nums; }
+
+/* ---------- ⑤ 按钮：瓷牌 + 硬底边 + 四态（default / hover / active / disabled） ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: var(--ui-btn-h);
+  padding: 0 22px;
+  border: var(--ui-line) solid var(--ui-ink);
+  border-radius: var(--r-sm);
+  background: linear-gradient(180deg, #e9c172 0%, var(--ui-primary) 100%);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .42), inset 0 -3px 0 rgba(96, 64, 18, .3), 0 4px 0 var(--ui-primary-d), 0 9px 18px rgba(0, 0, 0, .32);
+  color: #2c2110;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: .04em;
+  cursor: pointer;
+  transition: transform .14s var(--ease), box-shadow .14s var(--ease), filter .14s var(--ease);
+}
+
+.btn:hover { transform: translateY(-2px); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .48), inset 0 -3px 0 rgba(96, 64, 18, .3), 0 6px 0 var(--ui-primary-d), 0 12px 22px rgba(0, 0, 0, .36); }
+
+/* 按下：位移吞掉 3px 底边 = 真实按压感 */
+.btn:active { transform: translateY(3px); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .3), inset 0 -2px 0 rgba(96, 64, 18, .3), 0 1px 0 var(--ui-primary-d), 0 4px 10px rgba(0, 0, 0, .3); }
+
+.btn[disabled] { filter: grayscale(.6) brightness(.82); opacity: .55; cursor: not-allowed; transform: none; box-shadow: inset 0 -3px 0 rgba(96, 64, 18, .3), 0 2px 0 var(--ui-primary-d); }
+
+/* 变体只换配色与材质，尺寸永远由 .btn 决定 */
+.btn--accent { background: linear-gradient(180deg, #6fb089 0%, var(--ui-accent) 100%); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .34), inset 0 -3px 0 rgba(16, 48, 32, .3), 0 4px 0 var(--ui-accent-d), 0 9px 18px rgba(0, 0, 0, .32); color: #f2fbf4; }
+.btn--danger { background: linear-gradient(180deg, #d9776a 0%, var(--ui-bad) 100%); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .3), inset 0 -3px 0 rgba(80, 24, 18, .32), 0 4px 0 var(--ui-bad-d), 0 9px 18px rgba(0, 0, 0, .32); color: #fff3ef; }
+.btn--ghost { background: linear-gradient(180deg, var(--ui-paper) 0%, var(--ui-slate) 100%); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .68), inset 0 -3px 0 rgba(90, 64, 32, .2), 0 4px 0 var(--ui-ink), 0 9px 18px rgba(0, 0, 0, .3); color: var(--ui-ink); }
+
+/* 首页焦点：同一块瓷牌，只靠占位宽度与底边厚度取得层级 */
+.btn--hero { width: 100%; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .46), inset 0 -4px 0 rgba(96, 64, 18, .32), 0 6px 0 var(--ui-primary-d), 0 14px 28px rgba(0, 0, 0, .4); }
+
+.btn--icon {
+  width: var(--ui-btn-h);
+  min-width: var(--ui-btn-h);
+  padding: 0;
+  background: linear-gradient(180deg, var(--ui-paper) 0%, var(--ui-slate) 100%);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .68), inset 0 -3px 0 rgba(90, 64, 32, .2), 0 4px 0 var(--ui-ink);
+  color: var(--ui-ink);
+}
+
+.btn__icon { display: grid; place-items: center; width: 24px; height: 24px; }
+.btn__icon svg { inline-size: 100%; block-size: 100%; display: block; }
+
+/* 声音按钮：两枚图标按静音状态互斥显示 */
+#btn-sound .ico-off { display: none; }
+body.is-muted #btn-sound .ico-on { display: none; }
+body.is-muted #btn-sound .ico-off { display: grid; color: var(--ui-bad); }
+
+/* 助攻按钮：次数常显，用光不消失（三态 ready / refill / empty） */
+#btn-assist { position: relative; overflow: visible; pointer-events: auto; }
+
+.assist__badge {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  min-width: 24px;
+  padding: 0 5px;
+  border: var(--ui-line) solid var(--ui-ink);
+  border-radius: var(--r-sm);
+  background: linear-gradient(180deg, #e9c172, var(--ui-primary));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 2px 0 var(--ui-ink);
+  color: #2c2110;
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 20px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+#btn-assist[data-state="refill"] .assist__badge { background: linear-gradient(180deg, #6fb089, var(--ui-accent)); color: #f2fbf4; }
+#btn-assist[data-state="empty"] .assist__badge { background: linear-gradient(180deg, #d9776a, var(--ui-bad)); color: #fff3ef; }
+
+.btn-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.btn-row--foot { margin-top: 16px; }
+.btn-col { display: grid; gap: 12px; }
+
+/* ---------- 覆盖层与瓷牌面板 ---------- */
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: radial-gradient(120% 100% at 50% 42%, rgba(35, 32, 46, .74) 0%, rgba(13, 11, 18, .9) 100%);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .22s var(--ease), visibility .22s var(--ease);
+  z-index: 30;
+}
+
+.overlay.is-open { opacity: 1; visibility: visible; }
+
+.panel {
+  width: 520px;
+  max-height: 660px;
+  overflow: auto;
+  padding: 24px 26px 22px;
+  border: var(--ui-line) solid rgba(56, 42, 24, .6);
+  border-radius: var(--r-lg);
+  background: linear-gradient(180deg, var(--ui-paper) 0%, var(--ui-slate) 100%);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .65), inset 0 -4px 0 rgba(90, 64, 32, .22), 0 5px 0 var(--ui-ink), 0 18px 40px rgba(0, 0, 0, .5);
+  color: var(--ui-ink);
+  text-align: center;
+  transform: translateY(10px);
+  transition: transform .22s var(--ease);
+}
+
+.overlay.is-open .panel { transform: translateY(0); }
+
+.panel__title {
+  margin: 0 0 6px;
+  font-size: 30px;
+  font-weight: 900;
+  letter-spacing: .01em;
+}
+
+.panel__desc {
+  margin: 0 0 16px;
+  font-size: 15px;
+  line-height: 1.5;
+  opacity: .72;
+}
+
+.panel__stats {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin: 0 0 18px;
+}
+
+.stat {
+  display: grid;
+  gap: 2px;
+  min-width: 106px;
+  padding: 8px 12px;
+  border: var(--ui-line) solid rgba(56, 42, 24, .32);
+  border-radius: var(--r-sm);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .55), rgba(190, 168, 132, .28));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7);
+}
+
+.stat__label {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  opacity: .55;
+}
+
+.stat__value {
+  font-size: 24px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.panel__ad {
+  display: grid;
+  gap: 10px;
+  margin-top: 6px;
+  padding-top: 14px;
+  border-top: 2px dashed rgba(56, 42, 24, .24);
+}
+
+.crest {
+  width: 62px;
+  margin: 0 auto 6px;
+  color: var(--ui-primary);
+  filter: drop-shadow(0 3px 0 rgba(96, 64, 18, .4));
+}
+
+.crest svg { display: block; width: 100%; }
+
+/* ---------- ⑥ 工坊 / 升变 / 难度 ---------- */
+.shop-list { display: grid; gap: 10px; }
+
+.shop-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: var(--ui-line) solid rgba(56, 42, 24, .38);
+  border-radius: var(--r-md);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .6), rgba(190, 168, 132, .3));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), 0 3px 0 rgba(35, 32, 46, .35);
+  text-align: left;
+}
+
+.shop-swatch {
+  width: 62px;
+  height: 62px;
+  flex: none;
+  border: var(--ui-line) solid rgba(35, 32, 46, .6);
+  border-radius: var(--r-sm);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .35), inset 0 -3px 0 rgba(0, 0, 0, .18);
+}
+
+.shop-meta { display: grid; gap: 2px; min-width: 0; }
+.shop-name { font-size: 17px; font-weight: 900; }
+
+.shop-state {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  opacity: .6;
+}
+
+.shop-item .btn { margin-left: auto; padding: 0 16px; font-size: 16px; }
+
+.promo-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.promo {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-height: 104px;
+  padding: 10px;
+  border: var(--ui-line) solid var(--ui-ink);
+  border-radius: var(--r-md);
+  background: linear-gradient(180deg, var(--ui-paper) 0%, var(--ui-slate) 100%);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .7), inset 0 -3px 0 rgba(90, 64, 32, .2), 0 4px 0 var(--ui-ink);
+  color: var(--ui-ink);
+  font: inherit;
+  cursor: pointer;
+  transition: transform .14s var(--ease), box-shadow .14s var(--ease), filter .14s var(--ease);
+}
+
+.promo:hover { transform: translateY(-2px); filter: brightness(1.04); }
+
+.promo:active { transform: translateY(3px); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .6), 0 1px 0 var(--ui-ink); }
+
+.promo__glyph { font-size: 46px; line-height: 1; color: #6a4a18; }
+.promo__name { font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; opacity: .65; }
+
+/* ---------- ⑦ 引导与提示 ---------- */
+.hint {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .2s var(--ease), visibility .2s var(--ease);
+  pointer-events: none;
+  z-index: 25;
+}
+
+.hint.is-open { opacity: 1; visibility: visible; }
+
+.hint__hand {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: var(--ui-line) solid var(--ui-ink);
+  border-radius: 50%;
+  background: linear-gradient(180deg, var(--ui-paper), var(--ui-slate));
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .7), 0 4px 0 var(--ui-ink);
+  color: var(--ui-ink);
+  animation: hint-tap 1.5s var(--ease) infinite;
+}
+
+.hint__hand svg { width: 26px; height: 26px; }
+
+@keyframes hint-tap {
+  0%, 100% { transform: translateY(-6px); }
+  50% { transform: translateY(6px); }
+}
+
+.hint__text {
+  padding: 7px 14px;
+  border: var(--ui-line) solid var(--ui-ink);
+  border-radius: var(--r-sm);
+  background: linear-gradient(180deg, var(--ui-paper), var(--ui-slate));
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .7), 0 4px 0 var(--ui-ink);
+  color: var(--ui-ink);
+  font-size: 15px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* 关卡横幅：压在棋盘列上方，绝不侵右列 HUD。
+   棋盘只留了 48px 顶边，横幅一旦超过 ~34px 高就会盖住第 8 横线——教学关的正解格正好在那一行，
+   所以这里收紧内边距与字号，让它贴着第 8 横线上方。 */
+.banner {
+  position: absolute;
+  left: calc(var(--board-x) + var(--board-w) / 2);
+  top: calc(6px + var(--safe-t));
+  transform: translate(-50%, -16px);
+  max-width: calc(var(--board-w) - 16px);
+  padding: 6px 16px;
+  border: var(--ui-line) solid var(--ui-ink);
+  border-radius: var(--r-md);
+  background: linear-gradient(180deg, var(--ui-paper), var(--ui-slate));
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .7), inset 0 -3px 0 rgba(90, 64, 32, .2), 0 5px 0 var(--ui-ink);
+  color: var(--ui-ink);
+  font-size: 16px;
+  font-weight: 900;
+  line-height: 1.2;
+  text-align: center;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .22s var(--ease), transform .22s var(--ease), visibility .22s var(--ease);
+  pointer-events: none;
+  z-index: 26;
+}
+
+.banner.is-open { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
+
+.toast {
+  position: absolute;
+  left: calc(var(--board-x) + var(--board-w) / 2);
+  bottom: 6px;
+  transform: translate(-50%, 10px);
+  max-width: var(--board-w);
+  padding: 10px 18px;
+  border: var(--ui-line) solid rgba(255, 226, 168, .28);
+  border-radius: var(--r-md);
+  background: linear-gradient(180deg, rgba(58, 49, 68, .95), rgba(31, 26, 40, .95));
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .12), 0 4px 0 rgba(10, 8, 14, .6);
+  color: #fff4dc;
+  font-size: 15px;
+  font-weight: 800;
+  text-align: center;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .2s var(--ease), transform .2s var(--ease), visibility .2s var(--ease);
+  pointer-events: none;
+  z-index: 40;
+}
+
+.toast.is-open { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
+
+/* 刘海/圆角：安全区已由 viewport 写入 --safe-*，这里再叠一层系统 inset 兜底 */
+@supports (padding: max(0px)) {
+  .hud { top: max(20px, var(--safe-t), env(safe-area-inset-top)); }
+  .toast { bottom: calc(6px + env(safe-area-inset-bottom)); }
+}
+
+/* ---------- ⑧ 无障碍 ---------- */
+/* 键盘用户必须看得见焦点；触屏点击时不出现描边 */
+:focus-visible {
+  outline: 4px solid var(--ui-primary);
+  outline-offset: 3px;
+}
+
+button:focus:not(:focus-visible) { outline: none; }
+
+/* 触屏：1280 舞台在 20:9 手机上缩到 ~0.57 倍，逻辑 56px 只剩 32 物理像素，按不准。
+   粗指针设备统一抬到 84 逻辑像素（≈48 物理），点得到才谈得上用。 */
+@media (pointer: coarse) {
+  :root { --ui-btn-h: 84px; }
+  .chip { min-height: 60px; }
+}
+
+/* 前庭敏感用户：去掉漂移、呼吸与按压位移，只保留透明度变化，玩法逻辑完全不变 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+  }
+
+  .backdrop::before, .backdrop::after, .boot__checker { animation: none; }
+  .hint__hand { animation: none; }
+  .btn:hover, .btn:active, .promo:hover, .promo:active { transform: none; }
+}

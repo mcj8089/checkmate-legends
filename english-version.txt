@@ -1,0 +1,48 @@
+Checkmate Legends — Game Info (English)
+=======================================
+
+Title:
+Checkmate Legends — Mate-in-One Chess Puzzle Campaign
+
+Category:
+Casual (Puzzle · Board Game · Chess · Tactics · 3D · Single-player · Browser · Free)
+
+TAGS:
+Casual, Puzzle, Board Game, Chess, Tactics, Mate-in-One, Mate-in-Two, Promotion, Castling, En Passant, 3D, Single-player, Level-Based, Browser Game, HTML5, Free-to-Play, No Download, Desktop and Mobile, Click Controls, Touch Controls
+
+Short Description:
+Solve 44 hand-verified checkmate puzzles across 15 stages. Every position is generated and audited by a real move engine, so each puzzle has exactly one winning line at its stated mate distance. Learn every tactical verb from knight forks to queen sacrifices, then keep playing against an adaptive engine in free mode. Free in your browser.
+
+How to Play:
+Chess rules are the real rules. Tap a piece, then tap the destination square. Illegal moves are refused before you commit, and the board shows every square the selected piece can reach.
+
+Each stage states its mate distance. Any move that does not force checkmate within that distance is answered with the remaining move count, so you always know how close you are.
+
+Fifteen stages across three chapters, each introducing one new tactical verb:
+- Chapter 1 — Know the Mate Net. Mate in one, capture the key defender.
+- Chapter 2 — Chain and Promote. Three-position chain on one running clock, pawn promotion with piece choice, knight forks.
+- Chapter 3 — Full Tactics. Castling attack, back-rank mate, pin mate, en passant, mate in three, ending on a queen sacrifice that smothers the king.
+
+Eight real chess mechanics in the campaign: promotion choice, knight fork, castling attack, back-rank mate, pin mate, en passant, mate in three, and the queen-sacrifice smothered mate.
+
+Fourty-four distinct positions, every one engine-verified as a unique mate at its stated depth. Chain stages keep the clock running across three positions. Breather stages give a generous timer and doubled coin payout.
+
+Free play unlocks after stage 5. Three engine strengths:
+- Level 1 — aiDepth 1, slow and kind.
+- Level 2 — aiDepth 2, normal.
+- Level 3 — aiDepth 3, sharp.
+
+Scoring. Mate is worth 500 points. Base coins are 40 per clear. Time bonus is 60. Capture bonus is 40. Fork bonus is 80. Chain multiplier compounds at 0.25 per step. Sweep rate is 8. Free-play win pays 150 coins.
+
+Piece values: pawn 1, knight 3, bishop 3, rook 5, queen 9, king 0.
+
+Three board themes in the shop:
+- Clay — free. Warm ivory and terracotta.
+- Moss — 180 coins. Green and weathered.
+- Royal — 420 coins. Blue and formal.
+
+Assists. Three per run. An assist lights up the next correct move. Refill three at a time, up to two refills per run.
+
+Hand-drawn 3D clay-toy pieces with five-frame idle animations. Engine-driven move generator. Full offline degradation: the game is playable with no network and no ads.
+
+Free, no install, no account. Cover the king's escape squares first. Then find the move.

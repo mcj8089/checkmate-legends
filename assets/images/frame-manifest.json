@@ -1,0 +1,156 @@
+{
+  "dir": "assets/images/frames/",
+  "ext": "webp",
+  "canvas": 512,
+  "baseline": 20,
+  "note": "帧清单是产图 / 运行时 / 校验三方唯一事实来源。actions 里的 frames 必须与磁盘文件数量一致；所有动画（loop 与 once）至少 5 帧、禁止 2 帧循环替换，loop 建议 5-10、once 建议 5-8；产图走逐帧单图（1 帧 = 1 张，禁止网格合并）；ext 由 art_toolkit.py webp 自动改写。",
+  "characters": {
+    "wpawn": {
+      "actions": {
+        "idle": {
+          "frames": 5,
+          "loop": true,
+          "fps": 8,
+          "desc": "白兵 呼吸待机"
+        }
+      }
+    },
+    "wrook": {
+      "actions": {
+        "idle": {
+          "frames": 5,
+          "loop": true,
+          "fps": 8,
+          "desc": "白车 呼吸待机"
+        }
+      }
+    },
+    "wknight": {
+      "actions": {
+        "idle": {
+          "frames": 5,
+          "loop": true,
+          "fps": 8,
+          "desc": "白马 呼吸待机"
+        }
+      }
+    },
+    "wbishop": {
+      "actions": {
+        "idle": {
+          "frames": 5,
+          "loop": true,
+          "fps": 8,
+          "desc": "白象 呼吸待机"
+        }
+      }
+    },
+    "wqueen": {
+      "actions": {
+        "idle": {
+          "frames": 5,
+          "loop": true,
+          "fps": 8,
+          "desc": "白后 呼吸待机"
+        }
+      }
+    },
+    "wking": {
+      "actions": {
+        "idle": {
+          "frames": 5,
+          "loop": true,
+          "fps": 8,
+          "desc": "白王 呼吸待机"
+        }
+      }
+    },
+    "bpawn": {
+      "actions": {
+        "idle": {
+          "frames": 5,
+          "loop": true,
+          "fps": 8,
+          "desc": "黑兵 呼吸待机"
+        }
+      }
+    },
+    "brook": {
+      "actions": {
+        "idle": {
+          "frames": 5,
+          "loop": true,
+          "fps": 8,
+          "desc": "黑车 呼吸待机"
+        }
+      }
+    },
+    "bknight": {
+      "actions": {
+        "idle": {
+          "frames": 5,
+          "loop": true,
+          "fps": 8,
+          "desc": "黑马 呼吸待机"
+        }
+      }
+    },
+    "bbishop": {
+      "actions": {
+        "idle": {
+          "frames": 5,
+          "loop": true,
+          "fps": 8,
+          "desc": "黑象 呼吸待机"
+        }
+      }
+    },
+    "bqueen": {
+      "actions": {
+        "idle": {
+          "frames": 5,
+          "loop": true,
+          "fps": 8,
+          "desc": "黑后 呼吸待机"
+        }
+      }
+    },
+    "bking": {
+      "actions": {
+        "idle": {
+          "frames": 5,
+          "loop": true,
+          "fps": 8,
+          "desc": "黑王 呼吸待机"
+        }
+      }
+    }
+  },
+  "fx": {
+    "fx_capture_poof": {
+      "frames": 6,
+      "fps": 14,
+      "desc": "吃子 碎屑爆散"
+    },
+    "fx_check_warn": {
+      "frames": 5,
+      "fps": 10,
+      "desc": "将军 红色警示环"
+    },
+    "fx_hint_ring": {
+      "frames": 5,
+      "fps": 10,
+      "desc": "提示 金色游标环"
+    },
+    "fx_mate_burst": {
+      "frames": 6,
+      "fps": 14,
+      "desc": "将杀 金色礼花"
+    },
+    "fx_promote_sparkle": {
+      "frames": 5,
+      "fps": 10,
+      "desc": "升变 星尘光柱"
+    }
+  }
+}
